@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dreamy Music Box</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700&family=IM+Fell+English&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --glow-color: #a78bfa; /* A mystical violet */
+            --bg-start: #1e1b4b; /* Deep indigo */
+            --bg-end: #0c0a1d; /* Midnight purple */
+            --text-color: #e0e7ff; /* Lavender white */
+            --accent-color: #fde047; /* Golden yellow */
+        }
+
+        body {
+            font-family: 'IM Fell English', serif;
+            background: radial-gradient(circle at 50% 50%, var(--bg-start), var(--bg-end));
+            color: var(--text-color);
+            display: grid;
+            place-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            perspective: 1000px; /* Essential for 3D transforms */
+        }
+
+        /* Main container for all visual elements */
+        .scene-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: grid;
+            place-items: center;
+            transition: transform 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            transform-style: preserve-3d;
+        }
+
+        /* Background Halo Effect */
+        .halo {
+            position: absolute;
+            width: 60vmin;
+            height: 60vmin;
+            border-radius: 50%;
+            background: radial-gradient(circle at center, rgba(167, 139, 250, 0.1), transparent 60%);
+            filter: blur(20px);
+            animation: pulse 8s infinite ease-in-out, drift 20s infinite alternate ease-in-out;
+            transform: translateZ(-200px); /* Pushes it back in 3D space */
+        }
+        
+        .halo::before {
+            content: '';
+            position: absolute;
+            inset: 10%;
+            border-radius: 50%;
+            background: radial-gradient(circle at center, rgba(167, 139, 250, 0.05), transparent 70%);
+            animation: pulse 7s infinite reverse ease-in-out;
+        }
+
+        /* The Clock */
+        .clock {
+            position: absolute;
+            width: 25vmin;
+            height: 25vmin;
+            border: 2px solid rgba(253, 224, 71, 0.3);
+            border-radius: 50%;
+            backdrop-filter: blur(3px);
+            background: rgba(12, 10, 29, 0.2);
+            box-shadow: 0 0 25px rgba(167, 139, 250, 0.2), inset 0 0 10px rgba(253, 224, 71, 0.1);
+            transform: translateZ(50px) rotateY(-15deg) rotateX(10deg) translateX(30vmin) translateY(-15vmin) skewY(10deg);
+            transition: transform 1s ease-out;
+        }
+        .clock.playing {
+            transform: translateZ(60px) rotateY(-20deg) rotateX(15deg) translateX(35vmin) translateY(-18vmin) scale(1.05) skewY(10deg);
+        }
+
+        .clock-hand {
+            position: absolute;
+            bottom: 50%;
+            left: 50%;
+            transform-origin: bottom center;
+            border-radius: 2px;
+        }
+        .hour-hand { width: 4px; height: 25%; background: var(--accent-color); }
+        .minute-hand { width: 3px; height: 35%; background: var(--text-color); }
+        .second-hand { width: 1px; height: 40%; background: var(--glow-color); }
+        .clock-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 10px;
+            height: 10px;
+            background: var(--accent-color);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            box-shadow: 0 0 5px var(--accent-color);
+        }
+
+        /* --- Image-based Music Box Styles --- */
+        .music-box-container {
+            position: relative;
+            width: 50vmin;
+            height: 50vmin;
+            transform: rotateX(-15deg) rotateY(25deg);
+            transition: transform 0.5s ease;
+
+            border-radius: 20px; /* Rounded corners */
+            padding: 1rem; /* Space around the image */
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3); /* A softer shadow 
+        }
+
+        .music-box-container.playing {
+            transform: rotateX(-18deg) rotateY(28deg) scale(1.05);
+        }
+        
+        #music-box-image {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            /* The shadow is now on the container, so we remove it from here */
+        }
+
+        /* UI Elements */
+        .controls-container {
+            position: absolute;
+            bottom: 5vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+            transform: translateZ(100px);
+        }
+        
+        .app-title {
+            font-family: 'Cinzel Decorative', cursive;
+            font-size: clamp(2rem, 5vw, 3.5rem);
+            font-weight: 700;
+            color: var(--accent-color);
+            text-shadow: 0 0 10px var(--accent-color), 0 0 20px var(--glow-color);
+            letter-spacing: 0.1em;
+        }
+
+        .button-base {
+            font-family: 'Cinzel Decorative', cursive;
+            background: transparent;
+            border: 2px solid var(--glow-color);
+            color: var(--text-color);
+            padding: 0.75rem 2rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 10px var(--glow-color), inset 0 0 5px rgba(167, 139, 250, 0.5);
+        }
+        .button-base:hover:not(:disabled) {
+            background: var(--glow-color);
+            color: var(--bg-end);
+            box-shadow: 0 0 20px var(--glow-color), 0 0 30px var(--glow-color);
+            transform: translateY(-3px) scale(1.05);
+        }
+         .button-base:disabled {
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        #file-info-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+            min-height: 4rem; /* Reserve space */
+        }
+
+        #file-name {
+            font-size: 0.9rem;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+            text-shadow: 0 0 5px var(--glow-color);
+        }
+        
+        #file-name.visible {
+            opacity: 0.8;
+        }
+
+        /* Gemini Feature Styles */
+        #story-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(12, 10, 29, 0.8);
+            backdrop-filter: blur(10px);
+            display: grid;
+            place-items: center;
+            z-index: 100;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+        #story-modal.visible {
+            opacity: 1;
+            pointer-events: all;
+        }
+        .story-container {
+            position: relative;
+            width: 90%;
+            max-width: 500px;
+            padding: 2rem 3rem;
+            border: 1px solid var(--glow-color);
+            border-radius: 1rem;
+            background: rgba(30, 27, 75, 0.5);
+            box-shadow: 0 0 30px var(--glow-color);
+            transform: scale(0.9);
+            transition: transform 0.5s ease;
+        }
+        #story-modal.visible .story-container {
+             transform: scale(1);
+        }
+        #story-content {
+            line-height: 1.8;
+            font-size: 1.1rem;
+            text-align: center;
+        }
+        #close-modal {
+            position: absolute;
+            top: 1rem;
+            right: 1rem;
+            background: none;
+            border: none;
+            color: var(--text-color);
+            font-size: 1.5rem;
+            cursor: pointer;
+            opacity: 0.7;
+            transition: opacity 0.3s, transform 0.3s;
+        }
+        #close-modal:hover {
+            opacity: 1;
+            transform: rotate(90deg);
+        }
+
+        .loader {
+            width: 24px;
+            height: 24px;
+            border: 3px solid var(--text-color);
+            border-bottom-color: transparent;
+            border-radius: 50%;
+            display: inline-block;
+            box-sizing: border-box;
+            animation: rotation 1s linear infinite;
+        }
+
+        @keyframes rotation {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Keyframe Animations */
+        @keyframes pulse {
+            0%, 100% { transform: scale(0.95); opacity: 0.5; }
+            50% { transform: scale(1.05); opacity: 0.8; }
+        }
+
+        @keyframes drift {
+            0% { transform: translateZ(-200px) translateX(-5%) translateY(2%); }
+            100% { transform: translateZ(-200px) translateX(5%) translateY(-2%); }
+        }
+
+        /* Floating particles for added magic */
+        .particles {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .particle {
+            position: absolute;
+            border-radius: 50%;
+            background: var(--glow-color);
+            opacity: 0;
+            animation: float 20s infinite linear;
+        }
+
+        @keyframes float {
+            0% { transform: translateY(100vh) scale(0); opacity: 0; }
+            50% { opacity: 0.7; }
+            100% { transform: translateY(-100vh) scale(1); opacity: 0; }
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- Hidden audio player and file input -->
+    <audio id="audio-player"></audio>
+    <input type="file" id="audio-upload" accept="audio/*" class="hidden">
+
+    <!-- Container for floating particles -->
+    <div id="particles-container" class="particles"></div>
+    
+    <!-- 3D Scene -->
+    <div id="scene-container" class="scene-container">
+        
+        <!-- The background glowing halo -->
+        <div class="halo"></div>
+
+        <!-- The new image-based music box container -->
+        <div id="music-box" class="music-box-container">
+            <img id="music-box-image" src="public/musicbox.png" alt="Music box illustration"/>
+        </div>
+
+        <!-- The distorted clock -->
+        <div id="clock" class="clock">
+            <div class="clock-hand hour-hand" id="hour-hand"></div>
+            <div class="clock-hand minute-hand" id="minute-hand"></div>
+            <div class="clock-hand second-hand" id="second-hand"></div>
+            <div class="clock-center"></div>
+        </div>
+
+        <!-- UI Controls -->
+        <div class="controls-container">
+            <h1 class="app-title">Music Box</h1>
+            <button id="upload-button" class="button-base">Select a Melody</button>
+            <div id="file-info-container" class="hidden">
+                 <p id="file-name"></p>
+                 <button id="dream-button" class="button-base text-sm py-2 px-4">✨ Dream a Story</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Gemini Story Modal -->
+    <div id="story-modal" class="">
+        <div class="story-container">
+            <button id="close-modal">&times;</button>
+            <div id="story-content">
+                <!-- Story will be injected here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const uploadButton = document.getElementById('upload-button');
+            const audioUpload = document.getElementById('audio-upload');
+            const audioPlayer = document.getElementById('audio-player');
+            const fileInfoContainer = document.getElementById('file-info-container');
+            const fileNameDisplay = document.getElementById('file-name');
+            const musicBox = document.getElementById('music-box');
+            const clock = document.getElementById('clock');
+            
+            const hourHand = document.getElementById('hour-hand');
+            const minuteHand = document.getElementById('minute-hand');
+            const secondHand = document.getElementById('second-hand');
+            
+            const sceneContainer = document.getElementById('scene-container');
+            const particlesContainer = document.getElementById('particles-container');
+
+            // Gemini feature elements
+            const dreamButton = document.getElementById('dream-button');
+            const storyModal = document.getElementById('story-modal');
+            const storyContent = document.getElementById('story-content');
+            const closeModalButton = document.getElementById('close-modal');
+
+            let currentFileName = '';
+
+            // --- Trigger file selection ---
+            uploadButton.addEventListener('click', () => {
+                audioUpload.click();
+            });
+
+            // --- Handle file upload and play music ---
+            audioUpload.addEventListener('change', (event) => {
+                const file = event.target.files[0];
+                if (file) {
+                    currentFileName = file.name;
+                    const objectURL = URL.createObjectURL(file);
+                    audioPlayer.src = objectURL;
+                    audioPlayer.play();
+                    fileNameDisplay.textContent = currentFileName;
+                }
+            });
+
+            // --- Control animations and UI based on player state ---
+            audioPlayer.addEventListener('play', () => {
+                musicBox.classList.add('playing');
+                clock.classList.add('playing');
+                fileInfoContainer.classList.remove('hidden');
+                fileNameDisplay.classList.add('visible');
+            });
+
+            audioPlayer.addEventListener('pause', () => {
+                musicBox.classList.remove('playing');
+                clock.classList.remove('playing');
+            });
+
+            audioPlayer.addEventListener('ended', () => {
+                musicBox.classList.remove('playing');
+                clock.classList.remove('playing');
+                fileNameDisplay.classList.remove('visible');
+                fileInfoContainer.classList.add('hidden');
+                currentFileName = '';
+            });
+            
+            // --- Clock Logic ---
+            function setClock() {
+                const now = new Date();
+                const seconds = now.getSeconds();
+                const minutes = now.getMinutes();
+                const hours = now.getHours();
+
+                const secondsDegrees = ((seconds / 60) * 360) + 90;
+                const minutesDegrees = ((minutes / 60) * 360) + ((seconds/60)*6) + 90;
+                const hoursDegrees = ((hours / 12) * 360) + ((minutes/60)*30) + 90;
+
+                secondHand.style.transform = `rotate(${secondsDegrees}deg)`;
+                minuteHand.style.transform = `rotate(${minutesDegrees}deg)`;
+                hourHand.style.transform = `rotate(${hoursDegrees}deg)`;
+            }
+            
+            setInterval(setClock, 1000);
+            setClock();
+
+            // --- Mouse move parallax effect ---
+            window.addEventListener('mousemove', (e) => {
+                const { clientX, clientY } = e;
+                const { innerWidth, innerHeight } = window;
+
+                const rotY = -(clientX - innerWidth / 2) / 40; // Horizontal mouse movement
+                const rotX = (clientY - innerHeight / 2) / 40; // Vertical mouse movement
+
+                sceneContainer.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+            });
+
+            // --- Particle generation ---
+            function createParticles() {
+                const particleCount = 40; // Increased from 20
+                for (let i = 0; i < particleCount; i++) {
+                    const particle = document.createElement('div');
+                    particle.classList.add('particle');
+                    const size = Math.random() * 5 + 1;
+                    particle.style.width = `${size}px`;
+                    particle.style.height = `${size}px`;
+                    particle.style.left = `${Math.random() * 100}%`;
+                    const duration = Math.random() * 15 + 10;
+                    const delay = Math.random() * 10;
+                    particle.style.animationDuration = `${duration}s`;
+                    particle.style.animationDelay = `${delay}s`;
+                    particlesContainer.appendChild(particle);
+                }
+            }
+
+            createParticles();
+
+            // --- Gemini API Feature Logic ---
+            dreamButton.addEventListener('click', async () => {
+                dreamButton.disabled = true;
+                storyContent.innerHTML = '<div class="loader"></div>';
+                storyModal.classList.add('visible');
+                
+                // This now points to your local Python backend
+                const backendUrl = 'http://127.0.0.1:5000/dream'; 
+
+                try {
+                    const response = await fetch(backendUrl, {
+                        method: 'GET',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                    });
+
+                    if (!response.ok) {
+                        throw new Error(`API request failed with status ${response.status}`);
+                    }
+
+                    const result = await response.json();
+                    
+                    if (result.story) {
+                        storyContent.textContent = result.story;
+                    } else if (result.error) {
+                        storyContent.textContent = result.error;
+                    } else {
+                        storyContent.textContent = 'Could not conjure a story at this moment. Please try again.';
+                    }
+
+                } catch (error) {
+                    console.error('Error fetching story from backend:', error);
+                    storyContent.textContent = 'The connection to the dream world was lost. Please ensure your local server is running and try again.';
+                } finally {
+                    dreamButton.disabled = false;
+                }
+            });
+
+            closeModalButton.addEventListener('click', () => {
+                storyModal.classList.remove('visible');
+            });
+
+             // Close modal if user clicks outside the story container
+            storyModal.addEventListener('click', (e) => {
+                if(e.target === storyModal) {
+                    storyModal.classList.remove('visible');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
+
+
+
+
+
+
